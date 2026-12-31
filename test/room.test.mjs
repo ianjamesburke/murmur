@@ -1,70 +1,30 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {ROOM,encode,unpack,TTL} from '../src/room.js';
-import {arrange,groove} from "../src/mix.js";
-import {boxes,hit,project} from "../src/paint.js";
-import {chord,STEP} from '../src/music.js';
-test('network rows round trip and old/future/malformed messages are ignored',()=>{
- const now=Date.now();
- for(let z=-2;z<6;z++) {
-   const event={at:now,id:2**48-1,z,x:0,y:255};
-   const row=encode(event);
-   assert.deepEqual(unpack(row,now),[event]);
-   assert.deepEqual(unpack(row,now+TTL+1),[]);
-   assert.deepEqual(unpack(row,now-4500),[]);
-   assert.deepEqual(unpack(row.slice(1),now),[]);
-   row[12]=8;
-   assert.deepEqual(unpack(row,now),[]);
- }
- assert.equal(ROOM.length,44);
+import {readFileSync} from 'node:fs';
+import {ROOM,SIZE,CAP,TTL,KEEP,encode,unpack} from '../src/room.js';
+const STEP=60000/84/4, now=Date.now(), t0=Math.ceil(now/STEP/4)*4;
+const line=(key,over={})=>({t0,key,n:9,s:2,pts:Array.from({length:16},(_,i)=>[i/15,.5+.4*Math.sin(i)]),...over});
+const me=(over={})=>({at:now,id:2**48-1,status:2,x:.25,y:1.1,strikes:7,sx:0,sy:1,lines:[1,2,3,4,65535].map(k=>line(k)),...over});
+test('a row survives the trip with its cursor, strike and five lines',()=>{
+  const b=encode(me());assert.equal(b.length,SIZE);
+  const [p]=unpack(b,now);
+  assert.equal(p.id,2**48-1);assert.equal(p.status,2);assert.equal(p.strikes,7);assert.equal(p.lines.length,5);
+  assert(Math.abs(p.x-.25)<1e-4&&Math.abs(p.y-1.1)<1e-4&&Math.abs(p.sy-1)<1e-4);
+  const l=p.lines[4];assert.deepEqual([l.t0,l.key,l.n,l.s],[t0,65535,9,2]);
+  l.pts.forEach(([x,y],i)=>assert(Math.abs(x-i/15)<1e-4&&Math.abs(y-.5-.4*Math.sin(i))<1e-4));
 });
-test('each instrument blends all its players, regardless of register',()=>{
- const a={z:4,x:56,y:161},b={z:4,x:173,y:59},c={z:5,x:95,y:8};
- const combined=arrange([a,b]);
- assert.equal(combined.length,1);
- assert.deepEqual(arrange([b,a]),combined);
- assert.equal(Math.round(combined[0].x*100),45);
- assert.equal(Math.round(combined[0].y*100),57);
- assert.equal(arrange([a,b,c]).length,2);
- assert(arrange([a,{z:4,x:254,y:4}])[0].x<.42);
- assert.deepEqual(arrange([{z:-1},{z:-2}]),[]);
- const beats=[.22,.74].flatMap(x=>[.25,.67].map(y=>JSON.stringify(Array.from({length:16},(_,s)=>groove(s,x,y)))));
- assert.equal(new Set(beats).size,4);
+test('old, future and malformed rows are ignored',()=>{
+  const b=encode(me());
+  assert.deepEqual(unpack(b,now+KEEP+1),[]);assert.deepEqual(unpack(b,now-4500),[]);assert.deepEqual(unpack(b.slice(1),now),[]);
+  assert.deepEqual(unpack(new Uint8Array(SIZE*(CAP+1)),now),[]);assert(TTL<KEEP);
+  const c=b.slice();c[12]=3;assert.deepEqual(unpack(c,now),[]);
 });
-test('visible fields and hit areas coincide, with connected silent alleys',()=>{
- for(const [w,h] of [[296,400],[358,680],[800,233],[1160,640],[520,180],[320,510]]){
-  const grid=boxes(w,h);
-  assert.equal(grid.length,6);
-  const cols=grid.filter(r=>r.t===grid[0].t).length;
-  grid.forEach((r,z)=>{
-   assert.equal(hit(grid,r.l+1,r.t+1)[0],z);
-   const [zone,x,y]=hit(grid,...project(r,.37,.68));
-   assert.equal(zone,z);assert(Math.abs(x-.37)<1e-6);assert(Math.abs(y-.68)<1e-6);
-   assert.equal(hit(grid,r.l-1,r.t+r.h/2)[0],-1);
-   assert.equal(hit(grid,r.l+r.w+1,r.t+r.h/2)[0],-1);
-  });
-  for(let col=1;col<cols;col++){
-    const left=grid[col-1],right=grid[col];
-    assert(right.l-left.l-left.w>=28);
-    for(let y=0;y<h;y++)assert.equal(hit(grid,col*w/cols,y)[0],-1);
-  }
-  for(let row=1;row<6/cols;row++){
-    const a=grid[(row-1)*cols],b=grid[row*cols];
-    assert(b.t-a.t-a.h>=26);
-    for(let x=0;x<w;x++)assert.equal(hit(grid,x,row*h*cols/6)[0],-1);
-  }
- }
+test('a line that could break playback is dropped, the rest of the row stays',()=>{
+  for(const bad of [{n:1},{n:17},{s:3},{s:0},{n:16,s:4},{t0:t0+1},{t0:t0+400},{t0:t0-4000},{key:0}])
+    assert.equal(unpack(encode(me({lines:[line(9,bad),line(8)]})),now)[0].lines.length,1,JSON.stringify(bad));
 });
-test('same chord and beat for every visitor across loop boundaries',()=>{
- assert.equal(Math.round(STEP*4*84),60000);
- for(let t=0;t<256;t++) {
-   assert.deepEqual(chord(t),chord(t+256));
-   assert.equal(chord(t)[2].length,5);
- }
-});
-
-test('published build has no recorder or audio download',async()=>{
- const {readFileSync}=await import('node:fs');
- const page=readFileSync('dist/index.html','utf8');
- assert.equal(/createScriptProcessor|MediaRecorder|audio\/wav|id="(?:save|record|time)"|Save audio|onaudioprocess/.test(page),false);
+test('the built page has a room, and no simulated players',()=>{
+  const page=readFileSync('dist/index.html','utf8');
+  assert.equal(ROOM.length,44);assert(page.includes(ROOM));
+  assert.equal(/demo visitor|simulated/i.test(page),false);
 });

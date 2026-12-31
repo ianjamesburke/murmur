@@ -8,49 +8,25 @@
 <style>/* STYLES */</style>
 </head>
 <body>
-<div id="frame">
-<header class="it-nav">
-  <div class="identity">
-    <h1>Murmur</h1>
-  </div>
-  <div class="transport">
-    <span class="meter" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-    <span>84 bpm</span><span id="chord"></span>
-  </div>
-  <nav class="it-nav__links" aria-label="Room">
-    <span class="presence"><i></i><span id="presence">Joining</span></span>
-    <button class="it-btn it-btn--ghost" id="invite" aria-label="Invite a player"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 15l6-6m-4-2 2-2a4.25 4.25 0 0 1 6 6l-2 2m-4 4-2 2a4.25 4.25 0 0 1-6-6l2-2"/></svg><span>Invite</span></button>
-    <button class="it-btn it-btn--accent" id="power" aria-pressed="false" aria-label="Start sound">Start sound</button>
-  </nav>
-</header>
-<main id="stage" aria-label="Instrument matrix" aria-describedby="instructions">
-  <div id="zones"></div>
-  <svg id="lines" aria-hidden="true"></svg>
-  <div id="players" aria-hidden="true"></div>
-  <div id="press" aria-hidden="true" hidden></div>
+<main id="stage" tabindex="0" role="application" aria-label="A field of dots with one string across it. Click to strike the field. Drag to draw a line that lands on the beat and loops as a tune. Right-click one of your lines to remove it. Keyboard: arrows move, Space strikes, hold Shift and move to draw, L picks a line, Delete removes it." aria-describedby="presence">
+  <canvas id="field" aria-hidden="true"></canvas>
+  <canvas id="cv" aria-hidden="true"></canvas>
 </main>
+<header>
+  <div class="id">
+    <h1>Murmur</h1>
+    <div class="time" aria-hidden="true">
+      <span class="meter" id="meter"><i></i><i></i><i></i><i></i></span>
+      <span class="bpm">84 bpm</span><span id="chord"></span>
+    </div>
+  </div>
+  <button class="sound" id="sound" role="switch" aria-checked="false"><span>Sound <b id="soundState">off</b></span><span class="track" aria-hidden="true"></span></button>
+</header>
+<p id="hint" aria-hidden="true"></p>
+<p id="sr" role="status"></p>
 <footer>
-  <div id="legend"></div>
-  <button id="help" aria-label="How to play"><span>How to play</span><b aria-hidden="true">?</b></button>
+  <p id="presence" role="status" data-state="alone"><i aria-hidden="true"></i><span id="presenceText">Joining the room.</span></p>
 </footer>
-</div>
-<dialog id="dialog" aria-labelledby="dialogTitle">
-  <button id="close" aria-label="Close">×</button>
-  <h2 id="dialogTitle">How to play</h2>
-  <section id="info">
-    <p id="instructions">Start sound, then hover or press and hold. Slide around a field to change its sound. Lift or drift into a gap to rest.</p>
-    <p>When you share a field, the ring between you marks the blend. Positions near the edges have less weight.</p>
-    <p class="note">Fields from left to right, row by row</p>
-    <ol id="map"></ol>
-    <p>Use Tab to choose a field, arrow keys to play and Escape to rest.</p>
-    <p class="note">Starting sound shares your anonymous position in this public Freenet room. Select Sound on to leave.</p>
-  </section>
-  <section id="share" hidden>
-    <p>Share this link to play in the same room.</p>
-    <input id="url" aria-label="Room link. Tap to copy." readonly>
-    <p id="copied" role="status">Tap the link to copy</p>
-  </section>
-</dialog>
 <script>/* MODULE */</script>
 </body>
 </html>

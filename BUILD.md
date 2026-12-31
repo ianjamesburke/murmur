@@ -19,13 +19,12 @@ Open `dist/index.html` as a file to play alone or between tabs of the same brows
 cd room
 rustup target add wasm32-unknown-unknown
 cargo test --locked
-cargo build --release --locked --target wasm32-unknown-unknown
+RUSTFLAGS="--remap-path-prefix=$HOME=/build" \
+  cargo build --release --locked --target wasm32-unknown-unknown
 ```
 
-The room stores up to 32 rows of 15 bytes: a timestamp, a random tab ID, the instrument and a position. It has no parameters.
+The room keeps the newest row for each of up to 32 browser tabs. A row is 387 bytes: a timestamp, a random tab ID, the cursor, the last click and up to five drawn lines. `src/room.js` describes the layout. It has no parameters.
 
-A contract's address comes from its compiled bytes. Those include dependency paths from the machine that built it, so your build may get a different address from the public room. The page does not need the contract to be rebuilt.
+Rows are not signed. The page only lets you remove your own lines, but the room does not enforce that. The page stops showing old rows, and Freenet may keep them for longer.
 
-## Differences from the live page
-
-This source leaves out the IT Technology logo and unused shared styles. It also adds licence notices to the built page. The JavaScript is the same.
+A contract's address comes from its compiled bytes. `--remap-path-prefix` keeps your home folder out of them, but a different toolchain or folder layout may still give a different address. The page does not need the contract to be rebuilt.

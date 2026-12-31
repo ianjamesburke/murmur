@@ -11,7 +11,7 @@ The built page contains the packages and fonts below. Their terms cover only tho
 | Inter Regular | 4.001 | SIL OFL 1.1 |
 | JetBrains Mono Regular and SemiBold | 2.211 | SIL OFL 1.1 |
 
-The fonts are in `src/fonts`, converted to WOFF2. `v2-preview/index.html` has the same fonts built in. The packages are downloaded by npm.
+The fonts are in `src/fonts`, converted to WOFF2. The packages are downloaded by npm.
 
 The @freenetorg/freenet-stdlib package names The Freenet Foundation Inc. as its author. It ships no licence file or copyright notice. Source: https://github.com/freenet/freenet-stdlib
 

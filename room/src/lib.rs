@@ -1,11 +1,12 @@
-//! Murmur's one public room. A movement is exactly 15 bytes (all big endian):
-//! 6 ms since epoch, 6 random tab ID, 1 zone (0 left, 1 resting, 2..7 voice), x, y.
-//! No audio, account details or cursor trails. Expiry is a display rule only:
+//! Murmur's one public room, version 2. One row per tab, 387 bytes, big endian:
+//! 6 ms since epoch, 6 random tab ID, 1 status (0 left, 1 here, 2 drawing), then
+//! the cursor, the last strike and up to five lines, laid out in src/room.js.
+//! No audio or account details. Expiry is a display rule only:
 //! applying wall-clock expiry in the contract would make replicas disagree.
 use freenet_stdlib::prelude::*;
 
 struct Room;
-const WIDTH: usize = 15;
+const WIDTH: usize = 22 + 5 * 73;
 const CAP: usize = 32;
 
 fn merge(a: &[u8], b: &[u8]) -> Result<Vec<u8>, ContractError> {
@@ -15,7 +16,7 @@ fn merge(a: &[u8], b: &[u8]) -> Result<Vec<u8>, ContractError> {
             return Err(ContractError::InvalidUpdate);
         }
         for row in input.chunks_exact(WIDTH) {
-            if row[12] > 7 {
+            if row[12] > 2 {
                 return Err(ContractError::InvalidUpdate);
             }
             rows.push(row);
@@ -89,7 +90,7 @@ mod tests {
         let mut row = vec![0; WIDTH];
         row[5] = t;
         row[11] = id;
-        row[12] = 4;
+        row[12] = 2;
         row
     }
     #[test]
