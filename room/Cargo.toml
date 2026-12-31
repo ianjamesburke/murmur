@@ -1,0 +1,22 @@
+[package]
+name = "murmur-room"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[features]
+default = ["freenet-main-contract"]
+freenet-main-contract = ["freenet-stdlib/freenet-main-contract"]
+
+[dependencies]
+freenet-stdlib = { version = "=0.12.4", features = ["contract"] }
+blake3 = { version = "1", features = ["pure"] }
+
+[profile.release]
+opt-level = "z"
+lto = true
+strip = true
+panic = "abort"
